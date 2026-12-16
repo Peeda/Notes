@@ -66,9 +66,9 @@ _site/scripts/setup.sh
 _site/scripts/build-site.sh
 ```
 
-- `setup.sh` runs once. It installs a pinned Quartz into `_site/.quartz`, with its Typst renderer at Typst 0.14.2, the same version Typst Mate runs. Math that renders in Obsidian therefore renders on the site.
+- `setup.sh` runs once. It installs a pinned Quartz into `_site/.quartz` (about 2.5 GB), or into the folder in `QUARTZ_DIR` if you set it (set it for `build-site.sh` too), so the install can live outside the vault, with its Typst renderer at Typst 0.14.2, the same version Typst Mate runs. Math that renders in Obsidian therefore renders on the site.
 - `build-site.sh` writes the site to `_site/public`. With `--serve`, it previews at http://localhost:8080.
-- **What gets published:** `stage.sh` copies only `notes/` (Markdown and images, no PDFs) and `attachments/` into `_site/.quartz/content`. `notes/` becomes the site root, so a course is at `peeda.github.io/Notes/MATH4320/...`, and links into `attachments/` are adjusted to match. It also drops any `type: pset` note there. In the copies, a titled result reads as in the PDFs, "Lemma B.1 (Title)". Nothing else in the vault is read.
+- **What gets published:** `stage.sh` copies only `notes/` (Markdown and images, no PDFs) and `attachments/` into the Quartz install's `content/` folder. `notes/` becomes the site root, so a course is at `peeda.github.io/Notes/MATH4320/...`, and links into `attachments/` are adjusted to match. It also drops any `type: pset` note there. In the copies, a titled result reads as in the PDFs, "Lemma B.1 (Title)". Nothing else in the vault is read.
 - **Macros:** all of them reach the site through `_site/preamble.typ`: `macros.typ`, every tag file and every `definitions:` entry, combined into one preamble that comes before every formula. So two tag files must not define the same name. The build stops and names the clash if they do.
 - **Errors:** a formula that fails to compile shows up red on its page instead of breaking the build. The build prints how many there were.
 - **Embeds:** `![](note.md#^id)` becomes a Quartz transclusion, so a proof page shows its statement.
@@ -77,10 +77,9 @@ _site/scripts/build-site.sh
 
 **Private notes.** `private/` holds notes that stay private: `private/psets/` and `private/Graph_SSD_Meetings/`. It's its own git repo, github.com/Peeda/Notes-private (private), and the public repo ignores it. Commit and push in it as usual (`cd private`, then `git commit` and `git push`). Any new folder you add under `private/` is private and locked too.
 
-- **On the website,** each folder of `private/` appears at the root (`peeda.github.io/Notes/psets/...`), but every note in it is encrypted with one site password. Locked notes show as "Locked" with a padlock; after the password, the content appears. The password is remembered until the browser closes. File and folder names stay visible in URLs.
-- **After you unlock one note,** every locked note shows its real name everywhere (explorer, folder pages, breadcrumbs, page heading, tab title): its `title:`, or its file name if it has none. Until then they all read "Locked", and the names aren't readable in the site's files either: they're encrypted with the same password. Search still lists locked notes as "Locked". This works on the real site and on a normal local build, but not in a `--serve` preview.
+- **On the website,** each folder of `private/` appears at the root (`peeda.github.io/Notes/psets/...`), but every note in it is encrypted with one site password. Locked notes show their real names (their `title:`, or the file name) with a padlock; after the password, the content appears. The password is remembered until the browser closes. Note names, file names and folder names are public; only what is inside a note is hidden.
 - **An index note** whose body is empty (only frontmatter) stays unlocked, so its folder keeps its name in the explorer.
-- **The password** is the GitHub secret `SITE_PASSWORD` for the site build, and `_site/password` (one line, gitignored) for local builds. Without it the build stops rather than publish private notes as plain text. After each build, it also checks that every locked page is encrypted and that no sentence or title from a locked note is readable anywhere in the output, and stops if one is.
+- **The password** is the GitHub secret `SITE_PASSWORD` for the site build, and `_site/password` (one line, gitignored) for local builds. Without it the build stops rather than publish private notes as plain text. After each build, it also checks that every locked page is encrypted and that no sentence from a locked note is readable anywhere in the output, and stops if one is.
 - **Updating the site after editing private notes:** a push to the private repo doesn't trigger the site build. Start it from the Actions tab of Peeda/Notes ("Website" → "Run workflow"), or with:
 
   ```bash

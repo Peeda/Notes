@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Install pinned Quartz v5 into _site/.quartz, with rehype-typst 0.7.0 (Typst 0.14.2, as in
+# Install pinned Quartz v5 into _site/.quartz (or $QUARTZ_DIR), with rehype-typst 0.7.0 (Typst 0.14.2, as in
 # Typst Mate). Adapted from ~/Programming/typst_obsidian_testing/obsidian-typst-e2e/scripts/setup.sh.
 set -euo pipefail
 SITE="$(cd "$(dirname "$0")/.." && pwd)"
-Q="$SITE/.quartz"
+Q="${QUARTZ_DIR:-$SITE/.quartz}"   # QUARTZ_DIR: install elsewhere (e.g. a scratch folder)
 
 QUARTZ_REPO=https://github.com/jackyzha0/quartz.git
 QUARTZ_TAG=v5.0.0

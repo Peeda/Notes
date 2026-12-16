@@ -42,22 +42,21 @@ _build/build.sh "notes/Misc/ODE Exam 1 Review.md" private/psets/MATH4320/HW1.md
 
 `_site/scripts/setup.sh` (once), then `_site/scripts/build-site.sh [--serve]` → `_site/public`. On push to `main`, `.github/workflows/site.yml` runs both on Ubuntu and deploys to GitHub Pages (peeda.github.io/Notes), so the scripts must stay portable: no BSD-only `sed -i ''`, use `perl -i`.
 
-- **What it publishes:** `stage.sh` copies only `notes/` (`.md` and images), as the site root, and `attachments/` into `_site/.quartz/content`. Links climbing to `attachments/` lose one `../`. `ignorePatterns` must not list `misc`: the public `notes/Misc` sits at the root.
+**Local test builds go in a scratch folder.** Don't install Quartz in the vault: it is ~2.5 GB, and the copy that used to live in `_site/.quartz` broke (plugins lost their `node_modules`). Set `QUARTZ_DIR` to a folder in the session scratchpad for both scripts, e.g. `QUARTZ_DIR=<scratchpad>/quartz _site/scripts/setup.sh`, then the same `QUARTZ_DIR` with `SITE_PASSWORD=test _site/scripts/build-site.sh`; delete `_site/public` afterwards. `setup.sh`, `stage.sh` and `build-site.sh` default to `_site/.quartz`, which only CI uses (and caches).
+
+- **What it publishes:** `stage.sh` copies only `notes/` (`.md` and images), as the site root, and `attachments/` into `<Quartz install>/content`. Links climbing to `attachments/` lose one `../`. `ignorePatterns` must not list `misc`: the public `notes/Misc` sits at the root.
   - It must sit inside Quartz's own git repo: Quartz skips gitignored files, and the vault ignores `_site/`.
   - **Private notes:**
-    - each folder of `private/` is staged at the site root and every note in it is locked: `stage.sh` adds `password:` (from `SITE_PASSWORD`, else `_site/password`) and `title: Locked`, and moves the real title into the body as a `# ` heading;
+    - each folder of `private/` is staged at the site root and every note in it is locked: `stage.sh` adds `password:` (from `SITE_PASSWORD`, else `_site/password`) and nothing else. Titles stay public (frontmatter `title:` or the file name, in the explorer, folder pages, search and tab title); only the content is encrypted. The user chose this on 2026-12-16, replacing an earlier "Locked" title with an encrypted name list that a page script decrypted after unlocking (`locked-titles.mjs`, removed);
     - an index whose body is empty stays unlocked;
     - the encrypted-pages plugin (order 900, after math) does the encryption;
     - fail closed: no password, no build;
-    - real names after unlocking: `stage.sh` writes `_site/.locked-titles.tsv` (slug, real title = frontmatter `title` or file name). `locked-titles.mjs` (run by `build-site.sh` after Quartz) encrypts it in the plugin's format (same password, 600000 iterations) to `public/static/locked-titles.enc`, writes `public/static/locked-titles.js`, and adds that script to every page's `<head>`.
-      - When the plugin has a password cached (`sessionStorage["encrypted-pages-passwords"]`), the script decrypts the list once into `sessionStorage["locked-titles-map:<build>"]` (keyed by a hash of the build's `.enc`, so a new deploy with a new locked note decrypts again instead of reusing a stale list) and renames every "Locked" link, the page heading and the tab title.
-      - It reruns on `nav`, `render` and DOM changes. It doesn't run under `--serve`, which never finishes the build.
     - leak checks in `build-site.sh`, any failure deleting the output:
       1. a control: a sentence from a public note must be found;
-      2. every 20+ character run of plain text and every real title from the locked notes (`_site/.locked-samples`) must be absent, skipping phrases that also occur in public notes;
-      3. every locked page's `<article>` must hold only the encrypted block.
+      2. every 20+ character run of plain text from the locked notes (`_site/.locked-samples`) must be absent, skipping phrases that also occur in public notes or in the note's own (public) title or file name;
+      3. every locked page (`_site/.locked-pages`, one slug a line) must have an `<article>` that holds only the encrypted block.
 
-      Proven 2026-11-10 by breaking `passwordField` on purpose: the build flagged the leaks and deleted the output.
+      Proven 2026-11-10 by breaking `passwordField` on purpose: the build flagged the leaks and deleted the output. On 2026-12-16 it also caught a broken local Quartz install: plugins (encrypted-pages, note-properties) failed to load for missing `node_modules`, so nothing was encrypted. If `_site/build.log` shows "Failed to instantiate plugin", delete the Quartz install (`$QUARTZ_DIR`) and rerun `setup.sh`.
     - CI checks out Notes-private into `private/` with the deploy key;
     - a push to Notes-private doesn't trigger the site; run `gh workflow run site.yml -R Peeda/Notes`.
     - `ignorePatterns` must not list `psets` or `private`.

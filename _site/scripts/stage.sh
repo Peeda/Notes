@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the vault for Quartz into _site/.quartz/content:
+# Stage the vault for Quartz into _site/.quartz/content (or $QUARTZ_DIR/content):
 #   - notes/ (Markdown and images only) as the site root, attachments/ as attachments/;
 #   - each folder of private/ (the private repo: psets/, Graph_SSD_Meetings/) at the root too,
 #     every note in it password-locked (see "Lock private notes" below);
@@ -8,12 +8,12 @@
 set -euo pipefail
 SITE="$(cd "$(dirname "$0")/.." && pwd)"
 VAULT="$(cd "$SITE/.." && pwd)"
-C="$SITE/.quartz/content"   # inside Quartz's own git repo: Quartz skips gitignored files, and the vault ignores _site/
+C="${QUARTZ_DIR:-$SITE/.quartz}/content"   # inside Quartz's own git repo: Quartz skips gitignored files, and the vault ignores _site/
 P_DIR="$VAULT/private"
 SAMPLES="$SITE/.locked-samples"   # phrases from locked notes; build-site.sh checks none reach public/
-TITLES="$SITE/.locked-titles.tsv" # slug <TAB> real title, for locked-titles.mjs
+PAGES="$SITE/.locked-pages"     # slugs of locked notes; build-site.sh checks each is encrypted
 
-rm -rf "$C"; mkdir -p "$C"; : > "$SAMPLES"; : > "$TITLES"
+rm -rf "$C"; mkdir -p "$C"; : > "$SAMPLES"; : > "$PAGES"
 md_filter=(--prune-empty-dirs --include='*/' --include='*.md' --include='*.png' --include='*.jpg'
            --include='*.jpeg' --include='*.gif' --include='*.svg' --include='*.webp' --exclude='*')
 rsync -a "${md_filter[@]}" "$VAULT/notes/" "$C/"
@@ -65,42 +65,36 @@ find "$C" -name '*.md' -print0 | while IFS= read -r -d '' f; do
 done
 
 # Lock private notes: the encrypted-pages plugin encrypts any page with a `password:` field.
-# Each note gets the password and the title "Locked"; its real title moves into the body as a
-# "# " heading (encrypted with the rest), unless the body already opens with one. A note with an
+# Each note gets the password; its title stays as it is (frontmatter `title:` or the file name), so
+# names show in the explorer and folder pages and only the content is encrypted. A note with an
 # empty body (an index that only carries a title) stays unlocked, so its folder keeps its name.
 n_locked=0
 for l in ${locked[@]+"${locked[@]}"}; do
   while IFS= read -r -d '' f; do
-    PW="$PW" SAMPLES="$SAMPLES" TITLES="$TITLES" CONTENT="$C" perl -e '
+    PW="$PW" SAMPLES="$SAMPLES" PAGES="$PAGES" CONTENT="$C" perl -e '
       my $file = shift;
       open my $in, "<", $file or die; my $src = do { local $/; <$in> }; close $in;
       my ($fm, $body) = $src =~ /\A---\n(.*?\n)---\n(.*)\z/s ? ($1, $2) : ("", $src);
       exit 0 unless $body =~ /\S/;   # empty body: leave the file as it is
-      my ($title) = $fm =~ /^title:\s*(.*?)\s*$/m;
-      $title = "" unless defined $title;
-      $title =~ s/^(["\x27])(.*)\1$/$2/;
-      (my $fname = $file) =~ s{.*/}{}; $fname =~ s/\.md$//;
-      $title = $fname if $title eq "";
       # the page slug as Quartz writes links: path from the content root, no .md, spaces -> -
       (my $slug = $file) =~ s{^\Q$ENV{CONTENT}\E/}{}; $slug =~ s/\.md$//;
       $slug =~ s/ /-/g; $slug =~ s/&/-and-/g; $slug =~ s/%/-percent/g; $slug =~ s/[?#]//g;
-      open my $t, ">>", $ENV{TITLES} or die; print $t "$slug\t$title\n"; close $t;
-      $fm =~ s/^title:.*\n//mg; $fm =~ s/^password:.*\n//mg;
+      open my $t, ">>", $ENV{PAGES} or die; print $t "$slug\n"; close $t;
+      $fm =~ s/^password:.*\n//mg;
       (my $pw = $ENV{PW}) =~ s/(["\\])/\\$1/g;
-      $fm = "title: Locked\npassword: \"$pw\"\n" . $fm;
-      $body =~ s/\A\s*//;
-      $body = "# $title\n\n$body" unless $body =~ /\A# /;
-      # Leak-check phrases (build-site.sh): every run of 20+ plain characters outside math, and
-      # the real title when it is more than the file name (names in URLs are public anyway).
+      $fm = "password: \"$pw\"\n" . $fm;
+      # Leak-check phrases (build-site.sh): every run of 20+ plain characters outside math,
+      # except parts of the title of the note, which is public now
+      my ($title) = $fm =~ /^title:\s*(.*?)\s*$/m; $title = "" unless defined $title;
+      (my $fname = $file) =~ s{.*/}{}; $fname =~ s/\.md$//; $title .= "\n$fname";
       open my $s, ">>", $ENV{SAMPLES} or die;
-      print $s "$title\n" if $title ne $fname && length($title) >= 6;
       my $in_math = 0;
       for my $line (split /\n/, $body) {
         (my $l = $line) =~ s/^(?:>\s?)+//;
         if ($l =~ /^\s*\$\$\s*$/) { $in_math = !$in_math; next }
         next if $in_math;
         $l =~ s/\$[^\$]*\$//g; $l =~ s/^#+\s*//;
-        print $s "$1\n" while $l =~ /([A-Za-z][A-Za-z ,]{18,}[A-Za-z])/g;
+        while ($l =~ /([A-Za-z][A-Za-z ,]{18,}[A-Za-z])/g) { print $s "$1\n" if index($title, $1) < 0 }
       }
       close $s;
       open my $out, ">", $file or die; print $out "---\n$fm---\n$body"; close $out;

@@ -3,7 +3,7 @@
 # Run _site/scripts/setup.sh once first.
 set -euo pipefail
 SITE="$(cd "$(dirname "$0")/.." && pwd)"
-Q="$SITE/.quartz"
+Q="${QUARTZ_DIR:-$SITE/.quartz}"   # QUARTZ_DIR: install elsewhere (e.g. a scratch folder)
 [[ -d "$Q/node_modules" ]] || { echo "Quartz not installed; run _site/scripts/setup.sh" >&2; exit 1; }
 
 "$SITE/scripts/stage.sh"
@@ -51,11 +51,6 @@ n=$( (grep -rho 'class="typst-error"' "$SITE/public" 2>/dev/null || true) | wc -
 echo "build-site: $n formula(s) failed to compile (red in the page); log in $LOG"
 (( status == 0 )) || exit "$status"
 
-# Locked notes' real names: encrypted list + page script that shows them after an unlock
-PW="${SITE_PASSWORD:-}"
-[[ -z "$PW" && -f "$SITE/password" ]] && PW="$(head -n1 "$SITE/password")"
-SITE_PASSWORD="$PW" node "$SITE/scripts/locked-titles.mjs" "$SITE/.locked-titles.tsv" "$SITE/public" "$prefix"
-
 # Leak checks. On any failure the output is deleted, so nothing unsafe can be deployed.
 fail() { rm -rf "$SITE/public"; echo "build-site: $*; output deleted" >&2; exit 1; }
 
@@ -87,7 +82,7 @@ done < <(sort -u "$SITE/.locked-samples")
 # 3. Every locked page must be encrypted: its <article> holds only the encrypted block. This also
 #    covers notes that are nearly all math and give few phrases.
 unenc=0; pages=0
-while IFS=$'\t' read -r slug _; do
+while IFS= read -r slug; do
   [[ -n "$slug" ]] || continue
   pages=$((pages + 1))
   f="$SITE/public/$slug.html"
@@ -97,7 +92,7 @@ while IFS=$'\t' read -r slug _; do
       exit 0' "$f"; then
     echo "build-site: NOT ENCRYPTED: $slug" >&2; unenc=$((unenc + 1))
   fi
-done < "$SITE/.locked-titles.tsv"
+done < "$SITE/.locked-pages"
 (( unenc == 0 )) || fail "$unenc locked page(s) are not fully encrypted"
 
 echo "build-site: leak check ok: $pages locked page(s) encrypted, $checked phrase(s) absent, control phrase found"
