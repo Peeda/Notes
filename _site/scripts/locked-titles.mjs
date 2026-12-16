@@ -36,14 +36,19 @@ function encrypt(plaintext) {
   return Buffer.concat([salt, iv, cipher.getAuthTag(), ct]).toString("base64")
 }
 
-writeFileSync(join(pub, "static", "locked-titles.enc"), count ? encrypt(JSON.stringify(titles)) : "")
+const enc = count ? encrypt(JSON.stringify(titles)) : ""
+writeFileSync(join(pub, "static", "locked-titles.enc"), enc)
+// The decrypted list is cached per tab; keying the cache by this build's ciphertext makes a new
+// deploy (e.g. a new locked note) decrypt again instead of reusing an old list without it.
+const version = crypto.createHash("sha256").update(enc).digest("hex").slice(0, 16)
 
 // ---- the page script ------------------------------------------------------------------------
 const pageScript = `// Shows the real names of locked notes after an unlock (see _site/scripts/locked-titles.mjs).
 (() => {
   const PREFIX = ${JSON.stringify(prefix)}
   const ITERATIONS = ${ITERATIONS}
-  const CACHE = "locked-titles-map"
+  const VERSION = ${JSON.stringify(version)}
+  const CACHE = "locked-titles-map:" + VERSION
   let titles = null
   let loading = null
 
@@ -64,11 +69,12 @@ const pageScript = `// Shows the real names of locked notes after an unlock (see
 
   async function load() {
     if (titles) return titles
+    try { for (const k of Object.keys(sessionStorage)) if (k.startsWith("locked-titles-map") && k !== CACHE) sessionStorage.removeItem(k) } catch {}
     try { const c = sessionStorage.getItem(CACHE); if (c) return (titles = JSON.parse(c)) } catch {}
     const pws = passwords()
     if (!pws.length) return null
     if (!loading) loading = (async () => {
-      const b64 = (await (await fetch(PREFIX + "/static/locked-titles.enc")).text()).trim()
+      const b64 = (await (await fetch(PREFIX + "/static/locked-titles.enc?v=" + VERSION)).text()).trim()
       if (!b64) return null
       for (const pw of pws) {
         try {
@@ -125,7 +131,7 @@ const pageScript = `// Shows the real names of locked notes after an unlock (see
 writeFileSync(join(pub, "static", "locked-titles.js"), pageScript)
 
 // ---- add the script to every page -----------------------------------------------------------
-const tag = `<script src="${prefix}/static/locked-titles.js" defer></script>`
+const tag = `<script src="${prefix}/static/locked-titles.js?v=${version}" defer></script>`
 let pages = 0
 function walk(dir) {
   for (const name of readdirSync(dir)) {

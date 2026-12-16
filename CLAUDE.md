@@ -50,7 +50,7 @@ _build/build.sh "notes/Misc/ODE Exam 1 Review.md" private/psets/MATH4320/HW1.md
     - the encrypted-pages plugin (order 900, after math) does the encryption;
     - fail closed: no password, no build;
     - real names after unlocking: `stage.sh` writes `_site/.locked-titles.tsv` (slug, real title = frontmatter `title` or file name). `locked-titles.mjs` (run by `build-site.sh` after Quartz) encrypts it in the plugin's format (same password, 600000 iterations) to `public/static/locked-titles.enc`, writes `public/static/locked-titles.js`, and adds that script to every page's `<head>`.
-      - When the plugin has a password cached (`sessionStorage["encrypted-pages-passwords"]`), the script decrypts the list once into `sessionStorage["locked-titles-map"]` and renames every "Locked" link, the page heading and the tab title.
+      - When the plugin has a password cached (`sessionStorage["encrypted-pages-passwords"]`), the script decrypts the list once into `sessionStorage["locked-titles-map:<build>"]` (keyed by a hash of the build's `.enc`, so a new deploy with a new locked note decrypts again instead of reusing a stale list) and renames every "Locked" link, the page heading and the tab title.
       - It reruns on `nav`, `render` and DOM changes. It doesn't run under `--serve`, which never finishes the build.
     - leak checks in `build-site.sh`, any failure deleting the output:
       1. a control: a sentence from a public note must be found;
