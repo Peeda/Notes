@@ -7,5 +7,6 @@
   "accentColor": "#cba6f7",
   "enabledCssSnippets": [
     "rice"
-  ]
+  ],
+  "showRibbon": true
 }

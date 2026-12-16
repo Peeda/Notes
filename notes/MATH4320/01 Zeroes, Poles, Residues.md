@@ -54,6 +54,24 @@ Applying this with $k=1$ gives that the residue is $g(a)$, furthermore in the ca
 Also for $f=p slash q$ with $p(a) != 0$ and $q$ having a simple zero at $a$ it follows that the residue at $a$ is $(p/q') (a)$ by evaluating the above limit, using $q(a) = 0$ and using the limit definition of $q'$.
 ## Evaluating Integrals with the Residue Theorem
 ### Trig Integrals over the Unit Circle
+The main idea is that if we want to integral some rational trig function over the real line
+$$
+integral_0^(2 pi) 1/(a + b cos theta) d theta
+$$
+we can use $z=e^(i theta)$ so that it suffices to integrate around the unit circle instead of over the real line, with $theta$ controlling the angle rather than a position over the $x$ axis. What makes this nice is that from Euler's formula $exp(z) = cos z + i sin z$ we have $cos z = 1/2 (exp(i z) + exp(- i z))$ so for $z = e^(i theta)$ we have $cos (theta) = 1/2 (e^(i theta) + e^(- i theta)) = 1/2(z + 1 slash z)$ which turns trig functions into rational functions. In general this looks like
+$$
+integral_0^(2 pi) R(cos theta, sin theta) d theta = integral_(abs(z) = 1) 1/(i z) R(frac(z + 1 slash z, 2), frac(z - 1 slash z, 2)) d z
+$$
+and from there you do some algebra to identify the relevant poles and apply the residue theorem.
 ### Real-Valued Rational, Exponential Integrals and Jordan's Lemma
-### $sin x slash x$ and Intented Contours
+This is useful for improper integrals over $RR$, here we take advantage of functions that vanish over some semicircular contour to evaluate a contour integral with the residue theorem. For example
+$$
+integral_(-oo)^(oo) x^2/((x^2 + 1)(x^2 + 4)) d x = lim_(R -> oo) [integral_(-R)^R z^2/((z^2 + 1)(z^2 + 4))d z + integral_(Gamma_R) z^2/((z^2 + 1)(z^2 + 4))d z  ]
+$$
+Here the integral over $Gamma_R$ vanishes by the ML estimate as over the semicircular arc the function is $O(R dot R^2/R^4) = o(1)$ and so we can apply the residue theorem to take this integral. In the case where the integrand $p(z) slash q(z)$ doesn't satisfy $z p(z) << q(z)$ we usually apply Jordan's lemma, for example in the case of trig integrals. Here we're usually integrating some even function involving $sin, cos$ (odd functions integrate to zero), for example
+$$
+integral_(0)^(oo) (x sin x)/(x^2 + 9) d x = 1/2 integral_(-oo)^(oo) (x sin x)/(x^2 + 9) d x = 1/2 "Im"integral_(-oo)^oo (z e ^(i z))/(z^2 + 9) d z
+$$
+where in the last step we used for $x in RR$, $exp(i x) = cos(x) + i sin (x)$ and so we can relate $sin$ to $exp$ by taking the imaginary part. This is because the trig functions blow up outside of the real line. The setup is then similar to other applications but to justify the arc vanishes we need to appeal to Jordan's lemma (the ML inequality gives an $O(1)$ bound) which just says that for $f(z) = e^(i a z) g(z)$ it suffices that $g$ vanishes over the arc as $R -> oo$. 
+### $sin x slash x$ and Indented Contours
 ### $log$ and Going Around Branch Cuts
