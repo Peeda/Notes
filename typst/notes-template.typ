@@ -1,7 +1,7 @@
 // Standalone notes template in the style of the vault's PDF build
 // (_build/template.typ): New Computer Modern, the same page and spacing,
 // headings that step down by level, and an amsart-like title block.
-// Style only: no theorem environments, no numbering.
+// Headings are unnumbered; results are numbered through the whole document.
 //
 //   #import "notes-template.typ": *
 //   #show: notes.with(
@@ -10,6 +10,33 @@
 //     by: [by Roman Vershynin],        // small-caps line under the title
 //     author: [Name], date: [Fall 2026],
 //   )
+//
+//   #definition(title: [Gaussians])[...] <gaussian>   // title is optional
+//   #proof[...]                                       // @gaussian refers back
+
+#import "@preview/ctheorems:1.1.3": thmplain, thmproof, thmrules
+
+// Theorem environments in the style of the vault's PDFs (_build/envs.typ;
+// copied, since `typst compile` can't import from outside this folder): the
+// label in a pale box in its kind's hue, then "(Title)." and the statement,
+// italic for theorems, propositions and lemmas. One counter for all of them.
+#let result(name, accent, italic: false) = {
+  let env = thmplain("theorem", name, base: none,
+    inset: 0em, padding: (top: 0.8em, bottom: 0.8em),
+    titlefmt: x => box(fill: accent.lighten(87%), radius: 1.5pt,
+      inset: (x: 0.3em), outset: (y: 0.22em),
+      text(fill: accent.darken(10%), strong(x))),
+    namefmt: x => [(#x).],
+    separator: h(0.55em),
+    bodyfmt: if italic { emph } else { x => x })
+  (title: none, body) => if title == none { env(body) } else { env(title, body) }
+}
+#let theorem = result("Theorem", rgb("#2f4f80"), italic: true)
+#let proposition = result("Proposition", rgb("#2f4f80"), italic: true)
+#let lemma = result("Lemma", rgb("#5a4a85"), italic: true)
+#let definition = result("Definition", rgb("#2e6b5e"))
+#let proof = thmproof("proof", "Proof", inset: 0em,
+  padding: (top: 0.3em, bottom: 0.8em), separator: [.#h(0.5em)])
 
 // centered: italic kicker, bold capitals, small caps, then an italic line
 #let title-block(kicker: none, title, by: none, line: none) = align(center, {
@@ -28,6 +55,8 @@
   date: none,
   doc,
 ) = {
+  show: thmrules.with(qed-symbol: math.equation(sym.square.stroked))
+  show ref: set text(fill: rgb("#2f4f80"))
   set document(title: title) if title != none
   set page(paper: "us-letter", margin: 1in, numbering: "1",
     // the italic title at the top of every page after the first

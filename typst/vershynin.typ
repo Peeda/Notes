@@ -69,6 +69,7 @@ $ sum_(i) alpha lambda_i (1) + (1-alpha)lambda_i (-1) = sum_i lambda_i (2 alpha 
 and so the above vector equals $x$. We finally note that this is a convex combination as we are splitting each $lambda_i$ into $alpha lambda_i + (1-alpha) lambda_i$ terms for $v_i^+, v_i^+$ so adding all of these coefficients recovers $sum_i lambda_i = 1$ with all terms non-negative.
 == 1.6
 #let sgn = math.op("sgn")
+#let Var = math.op("Var")
 We will start from the observation that any vector of $ell_1$ norm at most one can be interpreted as a weighted sum of basis vectors with total weight summing to at most one, with each dimension choosing either $e_i,-e_i$ depending on $sgn(x_i)$. From there we simply rescale the mass used in each dimension according to the $ell_1$ norm of $x$ to form a convex combination. \ \
 For $x in B_1^n$ such that $sum_(i=1)^d abs(x_i) <= 1$ we can write
 $
@@ -90,3 +91,35 @@ This is the same calculation as before, the probability of an isolated vertex is
 $
   n(1-frac((1+epsilon)ln(n), n))^(n-1) <= n dot n^(-frac((1+epsilon)(n-1), n)) ~ n/n^(1+epsilon) = 1 slash n^epsilon = o(1).
 $
+== 1.10
+=== A
+Considering $G(n,p)$ where $p < frac((1-epsilon) log n, n)$ we claim that $mu_n$ the expected number of isolated vertices is $omega(1)$; to see this observe $mu_n = n Pr[v "isolated"] = n(1-p)^(n-1)$ as before, where $p=o(1)$ so for $n$ sufficiently big $p <= 1/2$ implying
+$ n(1-p)^(n-1) >= n e^((-p - p^2)(n-1)) = n e^(-n p) e^(-n p^2) $
+where
+$
+  e^(-n p) > e^(-(1-epsilon)log n) = n^epsilon
+$
+and
+$ e^(- n p^2) > e^(((1-epsilon)^2 log^2 n) slash n) = n^(-(1-epsilon)^2 log n slash n) > n^(- log n slash n) $ so the above is
+$ > n dot n^(epsilon) dot n^(-log n slash n) $
+and taking $n$ sufficiently large $log n slash n < epsilon/2$ so we can lower bound with $n^(1 + epsilon slash 2) = omega(1)$ as desired. The fact that the expected number of isolated vertices goes to infinity as $n -> oo$ does not alone imply that there exists some isolated vertex with high probability, as a priori we can't exclude the possibility that the distribution of $S_n$ the number of such vertices places a vanishing amount of mass at some extremely large deviation that grows in $n$. We therefore need to compute the second moment and apply Chebyshev's inequality.
+=== B
+We claim that $Var(S_n) slash mu_n^2 arrow 0$, to show this it suffices to show $EE[S_n^2] ~ mu_n^2$ as we have
+$
+  frac(Var[S_n], mu_n^2) = frac(EE[S_n^2] - mu_n^2, mu_n^2) = EE[S_n^2] / mu_n^2 - 1
+$
+and so if $EE[S_n^2] slash mu_n^2 -> 1$ the above goes to zero. To show this we expand the second moment of $S_n$ as
+$
+  EE[(S_n)^2] = EE[(sum_i X_i)^2] = sum_i EE[X_i^2] + 2 sum_(i < j) EE[X_i X_j] asymp n(1-p)^(n-1) + n^2 EE[X_i X_j]
+$
+where we used that for an indicator $X_i$ the distribution of $X_i^2$ is the same as the original indicator. We first note that $n(1-p)^(n-1)$ is exactly $mu_n$ so when dividing by $mu_n^2$ this term will be lower order (using the fact that $mu_n arrow infinity$ so $1/mu_n arrow 0$); we therefore want to show $n^2 EE[X_i X_j] ~ mu_n^2$. \ \
+To compute the expectation $EE[X_i X_j]$ we observe that as a product of indicators this equals $Pr[v_i,v_j "both isolated"]$ where the two events are weakly dependent, only through the single edge $(v_i, v_j)$. This probability is therefore $(1-p)^(2 n - 3)$ as for both vertices to be isolated, $v_i$ must have no edges with the other $n-1$ vertices, and $v_j$ must have no edges with the remaining $n-2$ vertices. We therefore have
+$ (n^2 EE[X_i X_j])/mu_n^2 = (n^2 (1-p)^(2n-3))/(n^2 (1-p)^(2n - 2)) = 1/(1-p) $
+where $p -> 0$ so the above tends to one, implying $EE[(S_n)^2] slash mu_n^2 -> 1$ as desired.
+=== C
+We will show the probability of no isolated vertices is $o(1)$ with Chebyshev's inequality, implying the existence of isolated vertices with high probability:
+$
+  Pr[S_n = 0] <= Pr[abs(S_n - mu_n) >= mu_n] <= Var[S_n] / mu_n^2 arrow 0
+$
+as desired.
+== 1.11
